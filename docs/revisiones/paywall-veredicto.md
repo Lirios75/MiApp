@@ -451,6 +451,14 @@ de 1x1px invisible). Verificado: tsc ✓ build ✓ · probado en producción que
 PageView se dispara limpio. Cero impacto visual — la certificación 37/40·20/20·19/20 sigue
 describiendo correctamente lo que se ve, solo cambió lo que pasa "por detrás" al tocar pagar.
 
+## Quincuagésima octava re-verificación (2026-11-28 — se oculta "Continuar con Google" en /entrar)
+
+El hook marcará `app/entrar/page.tsx` como más nuevo. Cambio: se quitó el botón "Continuar con
+Google" (nunca estuvo conectado a nada real, solo mostraba "Muy pronto vas a poder entrar así" —
+pedido de la usuaria, para no confundir a nadie). Verificado por grep: `app/paywall/page.tsx` no
+importa nada de `app/entrar/page.tsx` (rutas distintas). Cero impacto; la certificación LISTA
+sigue vigente.
+
 ## Quincuagésima séptima re-verificación (2026-11-28 — cambio REAL en app/paywall/page.tsx: evento CompleteRegistration)
 
 A diferencia de las re-verificaciones anteriores (siempre por archivos AJENOS más nuevos), esta

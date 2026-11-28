@@ -23,7 +23,6 @@ export default function Entrar() {
   const [correo, setCorreo] = useState('');
   const [estado, setEstado] = useState<Estado>('idle');
   const [segundos, setSegundos] = useState(0);
-  const [googleTocado, setGoogleTocado] = useState(false);
   // Código de un solo uso — alternativa al enlace del correo (50/26: el enlace se "gasta" solo si
   // algo lo abre antes que la usuaria, ej. el previsualizador de Gmail; el código nunca se gasta
   // solo, porque nadie lo escribe por ella). Pedido explícito tras ver a una usuaria recibir 3
@@ -189,18 +188,12 @@ export default function Entrar() {
           </FunnelButton>
         </form>
 
-        <div className="mt-3 w-full">
-          <button
-            type="button"
-            onClick={() => setGoogleTocado(true)}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[var(--radius-button)] border border-[color-mix(in_oklab,var(--text-tertiary)_28%,transparent)] text-[15px] font-semibold text-[var(--text-primary)] [touch-action:manipulation]"
-          >
-            Continuar con Google
-          </button>
-          {googleTocado && (
-            <p className="mt-2 text-[13px] text-[var(--text-tertiary)]">Muy pronto vas a poder entrar así.</p>
-          )}
-        </div>
+        {/* "Continuar con Google" oculto a propósito (2026-11-28, pedido de la usuaria): no
+            estaba conectado a nada real (solo mostraba "Muy pronto vas a poder entrar así"), y
+            dejarlo visible podía hacer creer que era una puerta de entrada real. Si se activa
+            algún día, debe construirse con la MISMA regla que el correo (lib/membership-fsm.ts /
+            shouldCreateUser: false arriba): solo deja entrar a quien YA tiene cuenta, nunca
+            crear una nueva sola. */}
 
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[13px] text-[var(--text-tertiary)]">
           <Lock size={14} strokeWidth={2} aria-hidden="true" /> Sin contraseñas: te llegará un enlace de un solo uso.
