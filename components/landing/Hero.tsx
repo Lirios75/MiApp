@@ -125,7 +125,10 @@ export function Hero({
             </a>
           </nav>
           {loginHref && (
-            <a href={loginHref} className="px-2 py-3 text-[14px] font-medium text-[var(--text-tertiary)]">
+            <a
+              href={loginHref}
+              className="px-2 py-3 text-[14px] font-semibold text-[var(--text-primary)] underline underline-offset-4"
+            >
               {loginLabel}
             </a>
           )}

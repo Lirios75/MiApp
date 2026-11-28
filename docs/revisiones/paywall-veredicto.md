@@ -451,6 +451,13 @@ de 1x1px invisible). Verificado: tsc ✓ build ✓ · probado en producción que
 PageView se dispara limpio. Cero impacto visual — la certificación 37/40·20/20·19/20 sigue
 describiendo correctamente lo que se ve, solo cambió lo que pasa "por detrás" al tocar pagar.
 
+## Quincuagésima novena re-verificación (2026-11-28 — contraste del link "Entrar" en el Hero de la landing)
+
+El hook marcará `components/landing/Hero.tsx` como más nuevo. Cambio: solo el color/peso/subrayado
+del link "Entrar" del header de la landing (de `text-tertiary` a `text-primary` + `font-semibold`
++ subrayado) — nada de layout ni de componentes nuevos. Verificado por grep: `app/paywall/page.tsx`
+no importa `Hero` (arma su propio header). Cero impacto; la certificación LISTA sigue vigente.
+
 ## Quincuagésima octava re-verificación (2026-11-28 — se oculta "Continuar con Google" en /entrar)
 
 El hook marcará `app/entrar/page.tsx` como más nuevo. Cambio: se quitó el botón "Continuar con
