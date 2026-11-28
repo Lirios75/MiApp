@@ -71,10 +71,16 @@ real pasar por TODO el camino.
 sin cuenta ve el mensaje "No encontramos una cuenta..." con link a la landing, sin enviar nada.
 Los 2 cambios del punto 1 funcionan en producción tal como se diseñaron.
 
-Siguiente: (a) la usuaria genera el token de Meta Conversions API y lo pega en Vercel como
-`META_CAPI_TOKEN` (pendiente, se le explicó el paso a paso) — sin esto el aviso de compra real a
-Meta no hace nada (fail-safe, no rompe nada, solo no avisa); (b) hacer juntas la compra real de
-punta a punta (punto 2, pendiente).
+⏸️ PENDIENTE (2026-11-28, bloqueado del lado de la usuaria, no del código): el token de Meta
+Conversions API no se puede generar todavía — el píxel de Respira no está dentro de un
+"portafolio comercial" (Business Manager) en Meta, requisito previo de Meta para generar ese
+token. Se deja para más adelante; mientras tanto `lib/meta-capi.ts` sigue en modo fail-safe (sin
+`META_CAPI_TOKEN`, no avisa nada a Meta pero tampoco rompe el webhook ni el acceso — ya probado).
+Cuando la usuaria arme el portafolio comercial, retomar: generar el token → pegarlo en Vercel como
+`META_CAPI_TOKEN` → confirmar "configurada".
+
+Siguiente: hacer juntas la compra real de punta a punta (punto 2, pendiente) — landing → Hotmart
+→ pago real → acceso, para confirmar que todo el camino funciona en producción.
 
 ✅ CHECKPOINT (2026-11-26) — la usuaria comparó la landing con la de un competidor (Penso, app
 financiera chilena) que muestra botones "Descárgala en Google Play/App Store" justo en su página
