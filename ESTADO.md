@@ -66,9 +66,15 @@ punta — queda pendiente de hacer JUNTAS, es la próxima acción).
 camino funciona en producción, no solo en pruebas simuladas — nunca se ha visto un pago 100%
 real pasar por TODO el camino.
 
-⚠️ Antes de hacer esa prueba real, hay que decidir con la usuaria si este cambio (puntos 1 y 3)
-ya se publica a producción (`main`) — es un cambio de más riesgo que el del 25-nov porque afecta
-el login de CUALQUIER visitante nueva, no solo el acceso post-login.
+✅ Publicado a producción (`main`) y confirmado por la usuaria con pruebas reales en vivo
+(2026-11-28): `linarios31@gmail.com` entra normal con su código de 8 dígitos; un correo inventado
+sin cuenta ve el mensaje "No encontramos una cuenta..." con link a la landing, sin enviar nada.
+Los 2 cambios del punto 1 funcionan en producción tal como se diseñaron.
+
+Siguiente: (a) la usuaria genera el token de Meta Conversions API y lo pega en Vercel como
+`META_CAPI_TOKEN` (pendiente, se le explicó el paso a paso) — sin esto el aviso de compra real a
+Meta no hace nada (fail-safe, no rompe nada, solo no avisa); (b) hacer juntas la compra real de
+punta a punta (punto 2, pendiente).
 
 ✅ CHECKPOINT (2026-11-26) — la usuaria comparó la landing con la de un competidor (Penso, app
 financiera chilena) que muestra botones "Descárgala en Google Play/App Store" justo en su página
