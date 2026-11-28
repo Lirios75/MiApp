@@ -79,8 +79,37 @@ token. Se deja para más adelante; mientras tanto `lib/meta-capi.ts` sigue en mo
 Cuando la usuaria arme el portafolio comercial, retomar: generar el token → pegarlo en Vercel como
 `META_CAPI_TOKEN` → confirmar "configurada".
 
-Siguiente: hacer juntas la compra real de punta a punta (punto 2, pendiente) — landing → Hotmart
-→ pago real → acceso, para confirmar que todo el camino funciona en producción.
+✅ PUNTO 2 CONFIRMADO (2026-11-28) — compra real de punta a punta hecha por la usuaria con
+`linarios31+prueba@gmail.com` (truco del "+" de Gmail, confirmado que tanto la app como Hotmart lo
+aceptan sin problema): landing → onboarding → paywall → checkout real de Hotmart → "Período Gratis"
+(Hotmart NO cobró, solo validó la tarjeta) → llegó el correo de Respira con el código de 8 dígitos
+→ entró a `/app` con acceso completo ("Hoy" normal, racha en 0 días porque es cuenta nueva). Camino
+completo funcionando en producción, confirmado con evidencia real (capturas de Hotmart + Gmail +
+la app).
+
+Durante esta prueba salieron 2 hallazgos reales de la usuaria (no eran bugs del gate, son UX) — AMBOS
+resueltos en el momento:
+1. **El link "Entrar" de la landing era demasiado sutil** — la usuaria tocó el botón grande de
+   compra por error, buscando cómo "entrar". Arreglado en `components/landing/Hero.tsx`: de
+   `text-tertiary` sin subrayado a `text-primary` + `font-semibold` + subrayado. Mismo lugar,
+   mismo tamaño — solo más notorio. Verificado: tsc ✓ build ✓ · capturas mobile/desktop en
+   `docs/revisiones/hero-entrar-mobile-375.png`/`hero-entrar-desktop.png`. Publicado a producción.
+2. **El correo del código solo tenía un link escondido ("Toca aquí"), sin la dirección escrita** —
+   la usuaria no sabía a dónde ir si no confiaba en el link. Arreglado directamente por la usuaria
+   en Supabase (Authentication → Emails → Templates → "Magic link or OTP"): se agregó la línea
+   `<p>O entra tú misma en <strong>respira.ikigaihumano.com/entrar</strong> y usa el código de
+   arriba.</p>` sin tocar las variables `{{ .Token }}`/`{{ .ConfirmationURL }}`. Guardado y
+   confirmado por la usuaria. (Este cambio vive en la configuración de Supabase, no en este repo
+   de código — no hay archivo que commitear por esto.)
+
+También se ocultó el botón "Continuar con Google" en `/entrar` (pedido de la usuaria) — no estaba
+conectado a nada real, solo mostraba "Muy pronto vas a poder entrar así"; podía confundir. Si se
+activa en el futuro, debe seguir la misma regla del correo: solo deja entrar a cuentas existentes.
+
+**Estado del sistema de venta tras esta sesión: los 3 puntos de la auditoría quedaron resueltos**
+(1: cierre de acceso ✅, 2: recorrido completo confirmado con compra real ✅, 3: píxel con
+CompleteRegistration funcionando ✅ y Purchase programado pero esperando el token de Meta
+⏸️ bloqueado del lado de la usuaria, portafolio comercial pendiente).
 
 ✅ CHECKPOINT (2026-11-26) — la usuaria comparó la landing con la de un competidor (Penso, app
 financiera chilena) que muestra botones "Descárgala en Google Play/App Store" justo en su página
