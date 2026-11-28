@@ -1,8 +1,6 @@
 // Máquina de estados de la membresía de Hotmart — docs/sistema/18-VENTA-HOTMART.md §4.
 // Pura (sin I/O): traduce un evento de Hotmart a un estado, y dice si una transición es legal.
 
-import { TRIAL_DIAS } from './pricing';
-
 export type EstadoMembresia =
   | 'trialing'
   | 'active'
@@ -74,28 +72,20 @@ export interface PerfilParaAcceso {
   trialEndsAt: string | null;
   accessUntil: string | null;
   graceEndsAt: string | null;
-  /** Fecha del PRIMER ingreso a la app interna — la pone obtenerEstadoApp() sola, sin Hotmart.
-   * Es la única prueba gratis válida para quien nunca pasó por un evento de Hotmart. */
-  fechaInicioTrial: string | null;
 }
 
 /** La función que SÍ se usa en vivo (app/app/layout.tsx) para decidir si alguien entra a la
- * app interna o se le manda al paywall. Antes del fix de 2026-11-25 NADA llamaba a
- * tieneAccesoCompleto: cualquiera con sesión de Supabase (ej. entrando directo a /entrar sin
- * jamás tocar Hotmart) tenía acceso completo gratis para siempre — hueco real de seguridad,
- * no solo un bug de UI. */
+ * app interna o se le manda al paywall. Requiere un `status` real: viene de un evento de
+ * Hotmart (trialing/active/...) o lo puso la dueña a mano en Supabase para una cuenta de
+ * prueba (ver docs/sistema/18-VENTA-HOTMART.md, "Acceso manual para pruebas"). Sin `status`,
+ * no hay acceso — ya NO existe una prueba gratis local "por defecto" solo por tener sesión
+ * (2026-11-28: ese hueco se cerró junto con `shouldCreateUser: false` en /entrar, que ahora
+ * impide que se cree una cuenta nueva sin pasar por Hotmart o sin que la dueña la cree a mano). */
 export function tieneAccesoAhora(perfil: PerfilParaAcceso, ahora: Date): boolean {
-  if (perfil.status) {
-    return tieneAccesoCompleto(perfil.status, ahora, {
-      trialEndsAt: perfil.trialEndsAt ? new Date(perfil.trialEndsAt) : null,
-      accessUntil: perfil.accessUntil ? new Date(perfil.accessUntil) : null,
-      graceEndsAt: perfil.graceEndsAt ? new Date(perfil.graceEndsAt) : null,
-    });
-  }
-  // Nunca llegó un evento de Hotmart para esta cuenta (ni siquiera el de "empezó el trial") —
-  // sin fila de perfil todavía es la usuaria MÁS nueva posible (su primerísimo request, antes
-  // de que el cliente cree la fila): se deja pasar, igual que `transicionValida(null, ...)`.
-  if (!perfil.fechaInicioTrial) return true;
-  const diasTranscurridos = Math.floor((ahora.getTime() - new Date(perfil.fechaInicioTrial).getTime()) / 86_400_000);
-  return diasTranscurridos < TRIAL_DIAS;
+  if (!perfil.status) return false;
+  return tieneAccesoCompleto(perfil.status, ahora, {
+    trialEndsAt: perfil.trialEndsAt ? new Date(perfil.trialEndsAt) : null,
+    accessUntil: perfil.accessUntil ? new Date(perfil.accessUntil) : null,
+    graceEndsAt: perfil.graceEndsAt ? new Date(perfil.graceEndsAt) : null,
+  });
 }

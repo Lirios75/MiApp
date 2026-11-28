@@ -1,5 +1,74 @@
 # ESTADO — Respira
-Última actualización: 2026-11-26 | Sesión actual: 8
+Última actualización: 2026-11-28 | Sesión actual: 8
+
+🔒 CHECKPOINT (2026-11-28) — auditoría completa del sistema de venta pedida por la usuaria (acceso,
+recorrido Hotmart, píxel de Meta). Arreglados puntos 1 y 3 (punto 2 — compra real de punta a
+punta — queda pendiente de hacer JUNTAS, es la próxima acción).
+
+**Punto 1 — cierre del hueco de acceso (más estricto que el fix del 25-nov):**
+- `app/entrar/page.tsx`: `signInWithOtp` ahora manda `shouldCreateUser: false` — ya NO se crean
+  cuentas nuevas solas con solo escribir un correo. Si el correo no tiene cuenta, mensaje
+  amigable con link a la landing ("empieza tu prueba gratis aquí") en vez de un error feo.
+- `lib/membership-fsm.ts` (`tieneAccesoAhora`): se QUITÓ la "prueba gratis local" que daba 7 días
+  gratis solo por tener una fila de perfil, sin ningún evento de Hotmart. Ahora: sin `status` real
+  (viene de Hotmart o lo pone la dueña a mano) → CERO acceso, siempre. Efecto colateral bueno: de
+  paso se cerró un fail-open que encontré (`app/app/layout.tsx` dejaba pasar si la consulta de
+  `perfil` fallaba o no traía fila — ahora cualquier caso sin `perfil.status` va al paywall).
+- `lib/supabase/datos.ts` + migración `20261128000000_cierra_hueco_acceso.sql`: se revocó el
+  permiso que dejaba al cliente (con la llave pública) insertar `fecha_inicio_trial` con
+  CUALQUIER fecha (incluida una en el futuro) llamando la API de Supabase directo, sin pasar por
+  la pantalla — hueco técnico que ya no tiene efecto en el acceso (el campo ni se lee para eso)
+  pero se cerró igual, no dejar una puerta sin uso abierta "por si las dudas".
+- **Acceso manual para las 3 usuarias de prueba** (`linarios31@gmail.com`,
+  `apoyolaboral1231@gmail.com`, `apoyogyr@gmail.com`): las 3 ya quedaron con `status = active` en
+  `perfiles` (la primera se hizo a mano en esta sesión; las otras 2 ya lo tenían de antes, de
+  compras de prueba reales por Hotmart) — acceso ilimitado, sin fecha de vencimiento.
+- **Receta sin programar para agregar más adelante** (hasta ~10 amigas): (1) Supabase →
+  Authentication → Users → "Add user" → poner el correo → crear. (2) Copiar el User UID que
+  queda. (3) Table Editor → `perfiles` → Insert row → `id` = ese UID, `status` = `active` → guardar.
+  Con eso esa persona ya puede pedir su enlace mágico en `/entrar` con acceso ilimitado.
+- Verificado: tsc ✓ build ✓ · 13 pruebas puras de `tieneAccesoAhora`/`tieneAccesoCompleto`/
+  `transicionValida` (sin status→sin acceso así tenga fechas falsas, active/trialing/cancelled/
+  past_due vigentes y vencidos, refunded/chargeback, no reactivar un reembolso) — todas pasaron ·
+  Playwright mockeando el gate del servidor: `status: 'active'` → se queda en `/app`; `status: null`
+  (sin fila o sin estado) → redirige a `/paywall` (confirma el fail-open cerrado) · Playwright
+  mockeando `signInWithOtp` en `/entrar`: correo desconocido → mensaje amigable con link a la
+  landing; correo conocido → sigue el flujo normal del código de 8 dígitos. Mocks revertidos y
+  confirmados con `diff` contra el código real antes de commitear.
+
+**Punto 3 — píxel de Meta (ahora SÍ avisa registro y compra):**
+- `app/paywall/page.tsx`: dispara `CompleteRegistration` al llegar al paywall (el momento más
+  cercano a "se registró" que existe — el modelo es onboarding-first, la cuenta de Supabase real
+  recién se crea DESPUÉS de pagar, vía el webhook). Verificado con Playwright interceptando
+  `window.fbq`: dispara correctamente después del `PageView`.
+- `lib/meta-capi.ts` (nuevo): avisa el evento `Purchase` a Meta desde el SERVIDOR (Conversions
+  API) — tiene que ser así porque el pago ocurre en Hotmart, no en nuestra página; nunca hay un
+  "gracias por tu compra" en nuestro sitio donde disparar un píxel de navegador. El correo SIEMPRE
+  va hasheado (SHA-256), nunca en texto plano. Limitación conocida y aceptada: sin IP ni
+  user-agent de la compradora (Hotmart no los manda), el emparejamiento se apoya solo en el
+  correo — menos preciso, pero infinitamente mejor que no avisar nada (que es lo que había antes).
+  Conectado en `app/api/webhooks/hotmart/route.ts`, mismo punto y misma condición que el aviso de
+  venta real a la dueña (`resultado === 'applied' && nuevoEstado === 'active'`) — nunca lanza por
+  sí sola (ni si falta el token, ni si Meta rechaza el evento, ni si falla la red), para no tumbar
+  el webhook ni afectar el acceso ya otorgado.
+- **Pendiente de la usuaria**: generar el Access Token de la Conversions API en
+  business.facebook.com/events_manager2 (pixel → Configuración → Conversions API → Generar
+  token) y pegarlo en Vercel como `META_CAPI_TOKEN` — sin esto, el código NO lanza error, solo
+  registra en el log que falta y no avisa la compra (fail-safe, no fail-loud).
+- Verificado: tsc ✓ build ✓ · 7 pruebas puras de `avisarCompraRealAMeta` (sin token no llama a
+  Meta y no lanza; con token arma el payload correcto — URL, `event_name: Purchase`, valor/moneda,
+  correo hasheado de 64 caracteres hex y CONFIRMADO que el correo en texto plano no aparece en
+  ningún lado del payload; si Meta rechaza el evento o la red falla, tampoco lanza) — las 7
+  pasaron.
+
+**Pendiente (punto 2, próxima acción con la usuaria):** hacer una compra real de punta a punta
+(landing → Hotmart → pago real, ella puede reembolsarla después) para confirmar que todo el
+camino funciona en producción, no solo en pruebas simuladas — nunca se ha visto un pago 100%
+real pasar por TODO el camino.
+
+⚠️ Antes de hacer esa prueba real, hay que decidir con la usuaria si este cambio (puntos 1 y 3)
+ya se publica a producción (`main`) — es un cambio de más riesgo que el del 25-nov porque afecta
+el login de CUALQUIER visitante nueva, no solo el acceso post-login.
 
 ✅ CHECKPOINT (2026-11-26) — la usuaria comparó la landing con la de un competidor (Penso, app
 financiera chilena) que muestra botones "Descárgala en Google Play/App Store" justo en su página

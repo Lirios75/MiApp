@@ -96,6 +96,11 @@ export default function Paywall() {
 
   useEffect(() => {
     setRespuestas(leerRespuestas());
+    // Avisa a Meta que alguien terminó el onboarding y llegó al paywall — el momento más
+    // cercano a "se registró" que existe en este funnel (el modelo es onboarding-first: la
+    // cuenta real de Supabase recién se crea DESPUÉS de pagar, vía el webhook de Hotmart).
+    // Antes de este cambio (2026-11-28), el píxel nunca disparaba este evento.
+    pixelTrack('CompleteRegistration');
   }, []);
 
   const lineas = useMemo(() => {

@@ -9,6 +9,7 @@ import { verifyHotmart, esReciente } from '@/lib/hotmart-verify';
 import { estadoParaEvento, type EstadoMembresia } from '@/lib/membership-fsm';
 import { supabaseAdmin, crearOEncontrarUsuarioAuth, supabaseAnonServidor } from '@/lib/supabase/admin';
 import { avisarVentaRealADuena } from '@/lib/email';
+import { avisarCompraRealAMeta } from '@/lib/meta-capi';
 import { TRIAL_DIAS } from '@/lib/pricing';
 import { HOTMART_PRODUCT_ID } from '@/lib/hotmart';
 
@@ -231,6 +232,17 @@ export async function POST(req: NextRequest) {
     } catch (error) {
       console.error('webhook hotmart: no se pudo avisar la venta a la dueña', error);
       // No fallamos la respuesta por esto — el cobro y el acceso ya quedaron correctos.
+    }
+
+    // 11. Aviso a Meta (Conversions API) — este es el ÚNICO lugar donde nuestro servidor se
+    // entera de un pago real (Hotmart procesa el cobro, no nuestra página), así que es el
+    // único lugar de donde puede salir el evento "Purchase" (2026-11-28: antes, el píxel
+    // nunca avisaba compras reales — ver `lib/meta-capi.ts`). `avisarCompraRealAMeta` nunca
+    // lanza por sí sola, pero igual queda en su propio try por claridad.
+    try {
+      await avisarCompraRealAMeta({ email: datos.email, valor: datos.valor, moneda: datos.moneda });
+    } catch (error) {
+      console.error('webhook hotmart: no se pudo avisar la compra a Meta', error);
     }
   }
 

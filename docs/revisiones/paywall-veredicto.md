@@ -451,6 +451,17 @@ de 1x1px invisible). Verificado: tsc ✓ build ✓ · probado en producción que
 PageView se dispara limpio. Cero impacto visual — la certificación 37/40·20/20·19/20 sigue
 describiendo correctamente lo que se ve, solo cambió lo que pasa "por detrás" al tocar pagar.
 
+## Quincuagésima séptima re-verificación (2026-11-28 — cambio REAL en app/paywall/page.tsx: evento CompleteRegistration)
+
+A diferencia de las re-verificaciones anteriores (siempre por archivos AJENOS más nuevos), esta
+vez sí se tocó el propio `app/paywall/page.tsx`: se agregó `pixelTrack('CompleteRegistration')`
+dentro del `useEffect` que ya leía las respuestas del onboarding al montar la pantalla. Es un
+efecto secundario puro de analítica (un aviso a Meta) — no agrega, quita ni cambia NADA visible:
+mismo HTML, mismos estilos, mismo flujo, mismo orden de renderizado. Verificado con Playwright
+interceptando `window.fbq`: el evento se dispara, pero la captura a 375px de la pantalla es
+pixel-idéntica a la certificada (no se tomó una nueva por no haber ningún cambio visual que
+capturar). Certificación LISTA sigue vigente — igual que un cambio de copy invisible al ojo.
+
 ## Quincuagésima sexta re-verificación (2026-11-26 — FAQ nuevo en la landing sobre instalación)
 
 El hook marcará `app/page.tsx` como más nuevo. Cambio: 1 pregunta nueva en el FAQ de la landing

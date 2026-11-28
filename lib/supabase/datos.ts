@@ -50,8 +50,13 @@ export async function obtenerEstadoApp(): Promise<EstadoApp> {
 
   let fechaInicioTrial = perfil?.fecha_inicio_trial ?? null;
   if (!perfil) {
+    // Solo se manda `id` — `fecha_inicio_trial` ya NO es insertable desde el cliente (2026-11-28,
+    // migración de cierre del hueco): antes se podía mandar cualquier fecha aquí mismo (incluso
+    // una en el futuro) para fingir una prueba gratis eterna. El valor real lo pone el DEFAULT de
+    // la columna en el servidor (today, hora UTC) — `hoyISO()` aquí es solo para mostrarlo ya
+    // mismo en pantalla sin esperar a releer la fila.
     fechaInicioTrial = hoyISO();
-    const { error } = await supabase.from('perfiles').insert({ id: uid, fecha_inicio_trial: fechaInicioTrial });
+    const { error } = await supabase.from('perfiles').insert({ id: uid });
     if (error) throw error;
   }
 

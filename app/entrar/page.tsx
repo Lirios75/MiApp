@@ -59,7 +59,11 @@ export default function Entrar() {
     const supabase = crearClienteSupabase();
     const { error } = await supabase.auth.signInWithOtp({
       email: correo,
-      options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/app` },
+      // shouldCreateUser: false (2026-11-28, cierre de hueco de seguridad) — antes, escribir
+      // CUALQUIER correo aquí creaba una cuenta nueva sola con 7 días gratis, sin pasar por
+      // Hotmart ni pagar nada. Ahora solo entra quien YA tiene cuenta (compró por Hotmart, o
+      // la dueña se la creó a mano para pruebas) — ver docs/sistema/18-VENTA-HOTMART.md.
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/app`, shouldCreateUser: false },
     });
     if (error) {
       setEstado('error');
@@ -176,7 +180,8 @@ export default function Entrar() {
           />
           {estado === 'error' && (
             <p className="text-left text-[13px] text-[var(--accent-3)]">
-              No pudimos enviar el enlace. Revisa el correo e intenta de nuevo.
+              No encontramos una cuenta con ese correo. Si ya compraste, revisa que esté bien
+              escrito; si todavía no, <a href="/" className="font-semibold underline">empieza tu prueba gratis aquí</a>.
             </p>
           )}
           <FunnelButton type="submit" disabled={estado === 'enviando'}>

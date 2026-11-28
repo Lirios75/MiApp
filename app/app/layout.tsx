@@ -5,12 +5,13 @@
 // components/funnel/ui.tsx: sin isolate, el bg del padre tapa el fondo
 // decorativo).
 //
-// GATE DE ACCESO (2026-11-25, hueco de seguridad real cerrado): tener sesión NO basta — hasta
-// hoy cualquiera con una cuenta de Supabase (ej. entrando directo a /entrar sin tocar Hotmart
-// nunca) tenía acceso completo gratis para siempre, porque nada volvía a mirar el estado de la
-// membresía después del login. Ahora se lee `perfiles` y se decide con `tieneAccesoAhora` (FSM
-// pura en lib/membership-fsm.ts): sin acceso vigente (prueba gratis vencida, sin pago, cancelada
-// fuera de su ciclo ya pagado, etc.) → al paywall, no a la app.
+// GATE DE ACCESO (2026-11-25, hueco de seguridad real cerrado; endurecido 2026-11-28): tener
+// sesión NO basta — se lee `perfiles` y se decide con `tieneAccesoAhora` (FSM pura en
+// lib/membership-fsm.ts): sin acceso vigente (prueba gratis vencida, sin pago, cancelada fuera
+// de su ciclo ya pagado, etc.) → al paywall, no a la app. Desde el 2026-11-28, SIN `status` no
+// hay acceso — ya no existe una prueba gratis local solo por tener sesión (ver nota de
+// `tieneAccesoAhora`); /entrar tampoco crea cuentas nuevas por su cuenta, así que llegar aquí
+// sin `status` solo pasa si la dueña creó la cuenta a mano sin ponerle estado todavía.
 
 import { redirect } from 'next/navigation';
 import { AppFondo, BottomNav } from '@/components/app/ui';
@@ -24,23 +25,20 @@ export default async function AppInternaLayout({ children }: { children: React.R
 
   const { data: perfil } = await supabase
     .from('perfiles')
-    .select('status, trial_ends_at, access_until, grace_ends_at, fecha_inicio_trial')
+    .select('status, trial_ends_at, access_until, grace_ends_at')
     .eq('id', data.user.id)
     .maybeSingle();
 
-  if (perfil) {
-    const acceso = tieneAccesoAhora(
-      {
-        status: perfil.status as EstadoMembresia | null,
-        trialEndsAt: perfil.trial_ends_at,
-        accessUntil: perfil.access_until,
-        graceEndsAt: perfil.grace_ends_at,
-        fechaInicioTrial: perfil.fecha_inicio_trial,
-      },
-      new Date()
-    );
-    if (!acceso) redirect('/paywall');
-  }
+  const acceso = tieneAccesoAhora(
+    {
+      status: (perfil?.status ?? null) as EstadoMembresia | null,
+      trialEndsAt: perfil?.trial_ends_at ?? null,
+      accessUntil: perfil?.access_until ?? null,
+      graceEndsAt: perfil?.grace_ends_at ?? null,
+    },
+    new Date()
+  );
+  if (!acceso) redirect('/paywall');
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--text-primary)] [font-family:var(--font-body)]">
